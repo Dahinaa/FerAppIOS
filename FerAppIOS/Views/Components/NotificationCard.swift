@@ -8,16 +8,32 @@ struct NotificationCard: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 8) {
-                Text(announcement.title)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                
+                VStack{
+                    Text(announcement.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !announcement.description.isEmpty {
+                        Text(announcement.description)
+                            .font(.body)
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                
 
                 if !hasOpened {
                     Circle()
                         .fill(Color.ferCeleste)
+                        .frame(width: 16, height: 16)
+                } else {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(Color.ferCeleste)
                         .frame(width: 16, height: 16)
                 }
             }

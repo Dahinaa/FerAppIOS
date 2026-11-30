@@ -145,7 +145,7 @@ extension Announcement {
             category: .events,
             profile: "FERLogo",
             mainImage: "DiscursoEsposos",
-            eventStartMillis: 1_764_345_600_000
+            eventStartMillis: 1_796_058_000_000
         ),
         Announcement(
             id: "5",
@@ -156,7 +156,8 @@ extension Announcement {
             date: "20 de noviembre del 2026",
             category: .events,
             profile: "FERLogo",
-            mainImage: "EspososRodriguez"
+            mainImage: "EspososRodriguez",
+            eventStartMillis: 1_796_058_000_000
         ),
         Announcement(
             id: "6",

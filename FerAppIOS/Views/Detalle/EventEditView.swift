@@ -44,7 +44,17 @@ struct EventEditView: UIViewControllerRepresentable {
         
         func eventEditViewController(_ controller: EKEventEditViewController,
                                      didCompleteWith action: EKEventEditViewAction){
-            isPresented = false
+            switch action {
+                case .saved:
+                    print("✅ Guardado: \(String(describing: controller.event?.startDate))")
+                case .canceled:
+                    print("❌ Cancelado")
+                case .deleted:
+                    print("🗑️ Eliminado")
+                @unknown default:
+                    break
+                }
+                isPresented = false
         }
     }
 }
