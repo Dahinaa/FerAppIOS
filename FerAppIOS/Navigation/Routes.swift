@@ -9,4 +9,5 @@ enum FeedRoute: Hashable {
 enum AjustesRoute: Hashable {
     case tamanoTexto
     case permisos
+    case problema
 }

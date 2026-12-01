@@ -121,10 +121,14 @@ struct ConfiguracionScreen: View {
                             .font(.title)
                             .padding(.top, 20)
                             .padding(.bottom, 20)
-                        Text("Reportar un problema")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .font(.body)
-                            .underline()
+                        Button {
+                            path.append(.problema)
+                        } label: {
+                            Text("Reportar un problema")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .font(.body)
+                                .underline()
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(30)
@@ -142,7 +146,10 @@ struct ConfiguracionScreen: View {
                     )
                 case .permisos:
                     PermisosScreen()
+                case .problema:
+                    ReportarProblemaScreen()
                 }
+            
             }
             .alert("Lector de pantalla", isPresented: $mostrandoAvisoLectorPantalla) {
                 Button("Abrir Ajustes") { abrirAjustesDelSistema() }
