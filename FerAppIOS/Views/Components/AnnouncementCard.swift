@@ -12,6 +12,7 @@ struct AnnouncementCard: View {
         VStack(spacing: 0) {
             AnnouncementImage(
                 name: announcement.mainImage,
+                url: announcement.imageURL,
                 placeholderColor: announcement.category.placeholderColor
             )
             .frame(height: imageHeight)
@@ -21,7 +22,7 @@ struct AnnouncementCard: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(announcement.category.label.uppercased())
+                Text(announcement.etiqueta.uppercased())
                     .font(.caption2.bold())
                     .foregroundColor(.ferAzul)
                 Text(announcement.title)

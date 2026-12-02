@@ -10,6 +10,8 @@ struct DetalleDestino: View {
                     announcement: anuncio,
                     onLike: { viewModel.toggleLike(id: id) }
                 )
+            } else if viewModel.estadoAnuncios == .cargando {
+                PantallaPendiente(titulo: "Anuncio", texto: "Cargando anuncio…", mostrarRegresar: true)
             } else {
                 PantallaPendiente(
                     titulo: "Anuncio",
@@ -18,6 +20,9 @@ struct DetalleDestino: View {
                 )
             }
         }
-        .onAppear { viewModel.marcarLeida(id: id) }
+        .onAppear {
+            viewModel.marcarLeida(id: id)
+            viewModel.refrescarAnuncio(id: id)
+        }
     }
 }

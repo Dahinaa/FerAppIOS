@@ -31,6 +31,7 @@ struct NewsDetailView: View {
                 }
                 AnnouncementImage(
                     name: announcement.mainImage,
+                    url: announcement.imageURL,
                     placeholderColor: announcement.category.placeholderColor
                 )
                 .aspectRatio(16 / 9, contentMode: .fit)
@@ -40,11 +41,13 @@ struct NewsDetailView: View {
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 12) {
-                    Image(announcement.profile)
-                        .resizable()
-                        .scaledToFit()
-                        .clipShape(Circle())
-                        .frame(height: 50)
+                    AnnouncementImage(
+                        name: announcement.profileURL == nil ? announcement.profile : nil,
+                        url: announcement.profileURL,
+                        placeholderColor: announcement.category.placeholderColor
+                    )
+                    .frame(width: 50, height: 50)
+                    .clipShape(Circle())
                     Text(announcement.author)
                         .foregroundStyle(.secondary)
 
@@ -53,16 +56,18 @@ struct NewsDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 Text(announcement.description)
-                let secundarias = [announcement.secondaryImage, announcement.tertiaryImage].compactMap { $0 }
-                if !secundarias.isEmpty {
+                let secundariasLocales = [announcement.secondaryImage, announcement.tertiaryImage].compactMap { $0 }
+                if !announcement.secondaryImageURLs.isEmpty || !secundariasLocales.isEmpty {
                     HStack(spacing: 12) {
-                        ForEach(secundarias, id: \.self) { nombre in
-                            AnnouncementImage(
-                                name: nombre,
-                                placeholderColor: announcement.category.placeholderColor
-                            )
-                            .frame(height: 100)
-                            .clipShape(RoundedRectangle(cornerRadius: 24))
+                        ForEach(announcement.secondaryImageURLs, id: \.self) { direccion in
+                            AnnouncementImage(url: direccion, placeholderColor: announcement.category.placeholderColor)
+                                .frame(height: 100)
+                                .clipShape(RoundedRectangle(cornerRadius: 24))
+                        }
+                        ForEach(secundariasLocales, id: \.self) { nombre in
+                            AnnouncementImage(name: nombre, placeholderColor: announcement.category.placeholderColor)
+                                .frame(height: 100)
+                                .clipShape(RoundedRectangle(cornerRadius: 24))
                         }
                     }
                 }

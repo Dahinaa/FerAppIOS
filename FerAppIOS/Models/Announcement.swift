@@ -45,6 +45,45 @@ struct Announcement: Identifiable, Hashable {
     var eventStartMillis: Int64? = nil
     var eventEndMillis: Int64? = nil
     var location: String? = nil
+    var imageURL: String? = nil
+    var profileURL: String? = nil
+    var secondaryImageURLs: [String] = []
+    var tags: [String] = []
+    var audiences: [String] = []
+    var isUrgent: Bool = false
+    var timestampMillis: Int64 = 0
+
+    var etiqueta: String {
+        if category == .general, let tag = tags.first?.sinVacio {
+            return tag
+        }
+        return category.label
+    }
+}
+
+extension AnnouncementCategory {
+    static func desde(tag: String?) -> AnnouncementCategory {
+        guard let tag else { return .general }
+        let t = tag.normalizado
+        if t.contains("aniversario") { return .anniversary }
+        if t.contains("convocatoria") { return .call }
+        if t.contains("historia") { return .stories }
+        if t.contains("alianza") { return .alliances }
+        if t.contains("evento") { return .events }
+        return .general
+    }
+}
+
+extension String {
+    var normalizado: String {
+        trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .folding(options: .diacriticInsensitive, locale: nil)
+    }
+
+    var sinVacio: String? {
+        trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : self
+    }
 }
 
 // extensión para obtener la fecha y poder agregar eventos al calendario
@@ -55,7 +94,7 @@ extension Announcement {
     
     var eventEndDate: Date? {
         if let end = eventEndMillis {
-            return Date(timeIntervalSince1970: TimeInterval(end) / 100)
+            return Date(timeIntervalSince1970: TimeInterval(end) / 1000)
         }
         return eventStartDate?.addingTimeInterval(60 * 60)
     }

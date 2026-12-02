@@ -10,6 +10,7 @@ struct FeaturedCard: View {
         ZStack(alignment: .bottomLeading) {
             AnnouncementImage(
                 name: announcement.mainImage,
+                url: announcement.imageURL,
                 placeholderColor: announcement.category.placeholderColor
             )
 
@@ -38,7 +39,7 @@ struct FeaturedCard: View {
         .frame(maxWidth: .infinity)
         .frame(height: 280)
         .overlay(alignment: .topLeading) {
-            Text("DESTACADO · \(announcement.category.label.uppercased())")
+            Text("DESTACADO · \(announcement.etiqueta.uppercased())")
                 .font(.caption2.bold())
                 .foregroundColor(.ferOnGold)
                 .padding(.horizontal, 10)

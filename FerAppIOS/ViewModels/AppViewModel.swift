@@ -2,9 +2,6 @@ import SwiftUI
 import Observation
 
 private enum ClaveLocal {
-    static let guardados = "saved_announcement_ids"
-    static let conLike = "liked_announcement_ids"
-    static let leidas = "read_announcement_ids"
     static let tamanoTexto = "tamano_texto"
     static let modoOscuro = "modo_oscuro"
 }
@@ -12,40 +9,39 @@ private enum ClaveLocal {
 @Observable
 final class AppViewModel {
     var perfil: PerfilUsuario
-    var announcements: [Announcement]
-    private(set) var leidas: Set<String>
+
+    private(set) var todosLosAnuncios: [Announcement] = []
+    private(set) var estadoAnuncios: EstadoCarga = .cargando
+    private(set) var leidas: Set<String> = []
     private(set) var tamanoTexto: TamanoTexto
     private(set) var modoOscuro: Bool
 
-    @ObservationIgnored private var idsGuardados: Set<String>
-    @ObservationIgnored private var idsConLike: Set<String>
-    private let defaults: UserDefaults
+    var anuncioPendiente: String?
+
+    @ObservationIgnored private let repositorio: AnnouncementRepository
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var iniciado = false
 
     init(
         perfil: PerfilUsuario = PerfilUsuario.cargar(),
-        announcements: [Announcement] = Announcement.sample,
+        repositorio: AnnouncementRepository = AnnouncementRepositoryFake(),
         defaults: UserDefaults = .standard
     ) {
-        let guardados = Set(defaults.stringArray(forKey: ClaveLocal.guardados) ?? [])
-        let conLike = Set(defaults.stringArray(forKey: ClaveLocal.conLike) ?? [])
-
         self.defaults = defaults
         self.perfil = perfil
-        self.idsGuardados = guardados
-        self.idsConLike = conLike
-        self.leidas = Set(defaults.stringArray(forKey: ClaveLocal.leidas) ?? [])
+        self.repositorio = repositorio
         self.tamanoTexto = defaults.string(forKey: ClaveLocal.tamanoTexto)
             .flatMap { TamanoTexto(rawValue: $0) } ?? .normal
         self.modoOscuro = defaults.bool(forKey: ClaveLocal.modoOscuro)
-        self.announcements = announcements.map { original in
-            var anuncio = original
-            anuncio.isSaved = guardados.contains(anuncio.id)
-            if conLike.contains(anuncio.id) {
-                anuncio.isLikedByUser = true
-                anuncio.likes += 1
-            }
-            return anuncio
+
+        aplicar(repositorio.estadoActual)
+        repositorio.alCambiar = { [weak self] nuevo in
+            self?.aplicar(nuevo)
         }
+    }
+
+    var announcements: [Announcement] {
+        todosLosAnuncios.filter { Self.esParaAudiencia($0, tipoUsuario: perfil.tipoUsuario) }
     }
 
     var featured: Announcement? {
@@ -61,37 +57,62 @@ final class AppViewModel {
     }
 
     func announcement(id: String) -> Announcement? {
-        announcements.first { $0.id == id }
+        announcements.first { $0.id == id } ?? todosLosAnuncios.first { $0.id == id }
+    }
+
+    func iniciar() {
+        guard !iniciado else { return }
+        iniciado = true
+        repositorio.iniciar()
+        TemasFCM.sincronizar(tipoUsuario: perfil.tipoUsuario)
+        if let pendiente = EnrutadorAnuncios.pendiente {
+            anuncioPendiente = pendiente
+            EnrutadorAnuncios.pendiente = nil
+        }
+    }
+
+    func actualizarPerfil(_ nuevo: PerfilUsuario) {
+        let terminoOnboarding = nuevo.onboardingCompleto && !perfil.onboardingCompleto
+        perfil = nuevo
+        TemasFCM.sincronizar(tipoUsuario: nuevo.tipoUsuario)
+        if terminoOnboarding {
+            TemasFCM.pedirPermiso()
+        }
     }
 
     func toggleSave(id: String) {
-        guard let i = announcements.firstIndex(where: { $0.id == id }) else { return }
-        announcements[i].isSaved.toggle()
-        if announcements[i].isSaved {
-            idsGuardados.insert(id)
-        } else {
-            idsGuardados.remove(id)
-        }
-        defaults.set(Array(idsGuardados), forKey: ClaveLocal.guardados)
+        repositorio.alternarGuardado(id: id)
     }
 
     func toggleLike(id: String) {
-        guard let i = announcements.firstIndex(where: { $0.id == id }) else { return }
-        announcements[i].isLikedByUser.toggle()
-        if announcements[i].isLikedByUser {
-            announcements[i].likes += 1
-            idsConLike.insert(id)
-        } else {
-            announcements[i].likes -= 1
-            idsConLike.remove(id)
-        }
-        defaults.set(Array(idsConLike), forKey: ClaveLocal.conLike)
+        repositorio.alternarLike(id: id)
     }
 
     func marcarLeida(id: String) {
-        guard !leidas.contains(id) else { return }
-        leidas.insert(id)
-        defaults.set(Array(leidas), forKey: ClaveLocal.leidas)
+        repositorio.marcarLeida(id: id)
+    }
+
+    func refrescarAnuncio(id: String) {
+        repositorio.refrescar(id: id)
+    }
+
+    func reintentarCargaAnuncios() {
+        repositorio.reintentar()
+    }
+
+    func resolverDestino(_ destino: String) -> String? {
+        if destino == DeepLink.destinoReciente {
+            return (announcements.first ?? todosLosAnuncios.first)?.id
+        }
+        if destino.hasPrefix(DeepLink.prefijoTitulo) {
+            guard !todosLosAnuncios.isEmpty else { return nil }
+            let buscado = String(destino.dropFirst(DeepLink.prefijoTitulo.count))
+            let coincidencia = todosLosAnuncios.first {
+                $0.title.caseInsensitiveCompare(buscado) == .orderedSame
+            } ?? announcements.first ?? todosLosAnuncios.first
+            return coincidencia?.id
+        }
+        return destino
     }
 
     func cambiarTamanoTexto(_ tamano: TamanoTexto) {
@@ -102,5 +123,36 @@ final class AppViewModel {
     func cambiarModoOscuro(_ activado: Bool) {
         modoOscuro = activado
         defaults.set(activado, forKey: ClaveLocal.modoOscuro)
+    }
+
+    func enviarReporte(categoria: String, descripcion: String, contacto: String) async -> ResultadoReporte {
+        let tipo: String
+        switch perfil.tipoUsuario {
+        case 1: tipo = "BECARIO"
+        case 2: tipo = "ASPIRANTE"
+        default: tipo = "SIN_DEFINIR"
+        }
+        return await ReportesFirestore.enviar(
+            categoria: categoria,
+            descripcion: descripcion,
+            contacto: contacto,
+            tipoUsuario: tipo
+        )
+    }
+
+    private func aplicar(_ estado: EstadoAnuncios) {
+        todosLosAnuncios = estado.anuncios
+        estadoAnuncios = estado.estado
+        leidas = estado.leidas
+    }
+
+    private static func esParaAudiencia(_ anuncio: Announcement, tipoUsuario: Int?) -> Bool {
+        guard let tipoUsuario, !anuncio.audiences.isEmpty else { return true }
+        let buscada = tipoUsuario == 1 ? "becario" : "aspirante"
+        return anuncio.audiences.contains { audiencia in
+            var a = audiencia.normalizado
+            if a.hasSuffix("s") { a.removeLast() }   // "Becarios" -> "becario", "Todos" -> "todo"
+            return a == buscada || a == "todo" || a == "general"
+        }
     }
 }

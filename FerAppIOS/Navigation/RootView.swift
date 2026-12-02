@@ -9,7 +9,7 @@ struct RootView: View {
         } else {
             FlujoPreferencias(
                 perfil: viewModel.perfil,
-                onFinalizar: { nuevo in viewModel.perfil = nuevo }
+                onFinalizar: { nuevo in viewModel.actualizarPerfil(nuevo) }
             )
         }
     }
