@@ -89,17 +89,19 @@ struct NewsDetailView: View {
                             onCalendar()
                             showCalendarSheet = true
                         } label: {
-                            Image(systemName: "calendar")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundStyle(.primary)
-                                .frame(width: 40, height: 40)
-                                .background(Color(.secondarySystemFill))
-                                .clipShape(Circle())
+                            HStack(spacing: 8) {
+                                Image(systemName: "calendar")
+                                    .font(.system(size: 18, weight: .medium))
+                                    .foregroundStyle(.primary)
+                                    .frame(width: 40, height: 40)
+                                    .background(Color(.secondarySystemFill))
+                                    .clipShape(Circle())
+                                Text("Agregar a calendario")
+                            }
+                            .foregroundStyle(.primary)
+                            .contentShape(Rectangle())
                         }
-                        .accessibilityLabel("Agregar a calendario")
-                        Text("Agregar a calendario")
                     }
-                    
                 }
             }
         }
