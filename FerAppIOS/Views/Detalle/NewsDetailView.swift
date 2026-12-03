@@ -42,13 +42,25 @@ struct NewsDetailView: View {
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 12) {
-                    AnnouncementImage(
-                        name: announcement.profileURL == nil ? announcement.profile : nil,
-                        url: announcement.profileURL,
-                        placeholderColor: announcement.category.placeholderColor
-                    )
+                    
+                    Group {
+                        if let direccion = announcement.profileURL {
+                            AnnouncementImage(
+                                url: direccion,
+                                placeholderColor: announcement.category.placeholderColor
+                            )
+                        } else {
+                            Image(announcement.profile)
+                                .resizable()
+                                .scaledToFit()
+                                .padding(7)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .background(Color(hex: 0x1A3989))
+                        }
+                    }
                     .frame(width: 50, height: 50)
                     .clipShape(Circle())
+                    
                     Text(announcement.author)
                         .foregroundStyle(.secondary)
 
