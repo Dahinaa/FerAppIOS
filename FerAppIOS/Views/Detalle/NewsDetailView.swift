@@ -29,6 +29,7 @@ struct NewsDetailView: View {
                     .accessibilityLabel("Regresar")
                     Spacer()
                 }
+                .zIndex(1)
                 AnnouncementImage(
                     name: announcement.mainImage,
                     url: announcement.imageURL,

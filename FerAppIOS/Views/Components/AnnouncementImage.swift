@@ -7,8 +7,9 @@ struct AnnouncementImage: View {
 
     var body: some View {
         Color.clear
-            .overlay { contenido }
+            .overlay { contenido.allowsHitTesting(false) }
             .clipped()
+            .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -16,7 +17,7 @@ struct AnnouncementImage: View {
         if let name, UIImage(named: name) != nil {
             Image(name)
                 .resizable()
-                .scaledToFill()
+                .scaledToFit()
         } else if let url, let direccion = URL(string: url) {
             AsyncImage(url: direccion) { fase in
                 switch fase {
