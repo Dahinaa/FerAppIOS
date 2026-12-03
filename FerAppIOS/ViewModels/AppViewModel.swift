@@ -41,7 +41,7 @@ final class AppViewModel {
     }
 
     var announcements: [Announcement] {
-        todosLosAnuncios.filter { Self.esParaAudiencia($0, tipoUsuario: perfil.tipoUsuario) }
+        todosLosAnuncios.filter { Self.esParaAudiencia($0, perfil: perfil) }
     }
 
     var featured: Announcement? {
@@ -74,6 +74,9 @@ final class AppViewModel {
     func actualizarPerfil(_ nuevo: PerfilUsuario) {
         let terminoOnboarding = nuevo.onboardingCompleto && !perfil.onboardingCompleto
         perfil = nuevo
+        #if DEBUG
+        depurarFiltro()
+        #endif
         TemasFCM.sincronizar(tipoUsuario: nuevo.tipoUsuario)
         if terminoOnboarding {
             TemasFCM.pedirPermiso()
@@ -144,15 +147,68 @@ final class AppViewModel {
         todosLosAnuncios = estado.anuncios
         estadoAnuncios = estado.estado
         leidas = estado.leidas
+        #if DEBUG
+        depurarFiltro()
+        #endif
     }
 
-    private static func esParaAudiencia(_ anuncio: Announcement, tipoUsuario: Int?) -> Bool {
-        guard let tipoUsuario, !anuncio.audiences.isEmpty else { return true }
-        let buscada = tipoUsuario == 1 ? "becario" : "aspirante"
-        return anuncio.audiences.contains { audiencia in
-            var a = audiencia.normalizado
-            if a.hasSuffix("s") { a.removeLast() }   // "Becarios" -> "becario", "Todos" -> "todo"
-            return a == buscada || a == "todo" || a == "general"
+    #if DEBUG
+    private func depurarFiltro() {
+        print("perfil: tipo=\(perfil.tipoUsuario.map(String.init) ?? "nil") nivel=\(perfil.nivelEducativo.map(String.init) ?? "nil") tipoUni=\(perfil.tipoUniversidad.map(String.init) ?? "nil") uni=\(perfil.universidadId.map(String.init) ?? "nil")")
+        print("claves del perfil: \(Self.clavesDeAudiencia(perfil).sorted())")
+        for anuncio in todosLosAnuncios {
+            let visible = Self.esParaAudiencia(anuncio, perfil: perfil)
+            print("[\(visible ? "VISIBLE" : "oculto ")] \(anuncio.title) — audiencias: \(anuncio.audiences) segmentos: \(anuncio.segmentos)")
         }
+    }
+    #endif
+    private static func esParaAudiencia(_ anuncio: Announcement, perfil: PerfilUsuario) -> Bool {
+        guard perfil.tipoUsuario != nil else { return true }
+        let claves = clavesDeAudiencia(perfil)
+        if !anuncio.segmentos.isEmpty {
+            return anuncio.segmentos.contains { claves.contains(clave($0)) }
+        }
+        guard !anuncio.audiences.isEmpty else { return true }
+        return anuncio.audiences.contains { claves.contains(clave($0)) }
+    }
+    
+    private static func clavesDeAudiencia(_ perfil: PerfilUsuario) -> Set<String> {
+        var segmentos: [String] = ["todos", "general"]
+
+        if perfil.tipoUsuario == 2 {
+            segmentos.append("aspirantes")
+            return Set(segmentos.map(clave))
+        }
+        segmentos.append("becarios")
+
+        switch perfil.nivelEducativo {
+        case 1:
+            segmentos.append("becarios_prepa")
+        case 2:
+            switch (perfil.tipoUniversidad, perfil.universidadId) {
+            case (1, _):  segmentos.append("becarios_uni_publica")
+            case (2, 1):  segmentos.append("becarios_udem")
+            case (2, 2):  segmentos.append("becarios_cetys")
+            case (2, 3):  segmentos.append("becarios_tec")
+            default:      break
+            }
+        case 3:
+            segmentos.append("becarios_maestria")
+        default:
+            break
+        }
+        return Set(segmentos.map(clave))
+    }
+
+    private static func clave(_ texto: String) -> String {
+        texto.normalizado
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+            .map { palabra -> String in
+                var p = String(palabra)
+                if p.hasSuffix("ades") { p.removeLast(2) }
+                else if p.count > 3, p.hasSuffix("s") { p.removeLast() }
+                return p
+            }
+            .joined(separator: " ")
     }
 }

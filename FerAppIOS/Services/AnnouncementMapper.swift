@@ -27,6 +27,15 @@ private extension DocumentSnapshot {
     func lista(_ campo: String) -> [String] {
         (get(campo) as? [Any])?.compactMap { $0 as? String } ?? []
     }
+    /// `audiencias` puede venir como arreglo o, si el panel lo guardó mal, como un solo texto.
+    func audiencias() -> [String] {
+        if let texto = get("audiencias") as? String {
+            return texto.split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        }
+        return lista("audiencias")
+    }
 }
 
 private func milisegundos(_ fecha: Date) -> Int64 {
@@ -53,6 +62,11 @@ extension Announcement {
             log.warning("[\(doc.documentID)] '\(titulo)': 'fecha' no es Timestamp, se mostrará al final")
         }
         let tags = doc.lista("tags")
+        #if DEBUG
+        if doc.audiencias().isEmpty {
+            print("'\(titulo)' sin audiencias legibles. Campos del documento: \(doc.data()?.keys.sorted() ?? [])")
+        }
+        #endif
 
         return Announcement(
             id: doc.documentID,
@@ -73,7 +87,8 @@ extension Announcement {
             profileURL: doc.texto("autorFotoUrl")?.sinVacio,
             secondaryImageURLs: doc.lista("imagenesSecundarias").filter { $0.sinVacio != nil },
             tags: tags,
-            audiences: doc.lista("audiencias"),
+            audiences: doc.audiencias(),
+            segmentos: doc.lista("segmentos"),
             isUrgent: doc.texto("prioridad") == "urgente",
             timestampMillis: fecha.map(milisegundos) ?? 0
         )

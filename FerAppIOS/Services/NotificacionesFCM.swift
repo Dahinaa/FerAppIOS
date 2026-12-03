@@ -102,14 +102,42 @@ enum TemasFCM {
     }
 }
 
-final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        if FirebaseApp.app() != nil {
+            Messaging.messaging().delegate = self
+        }
         application.registerForRemoteNotifications()
         return true
+    }
+    
+    func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ){
+        Messaging.messaging().apnsToken = deviceToken
+        #if DEBUG
+        print("APN token registrado \(deviceToken.map {String(format: "%02x", $0)}.joined())")
+        #endif
+    }
+    
+    func application(
+        _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+        #if DEBUG
+        print("ERROR registrando en APNs: \(error.localizedDescription)")
+        #endif
+    }
+    
+    nonisolated func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+        #if DEBUG
+        print("FCM token: \(fcmToken ?? "nil")")
+        #endif
     }
 
     // Con la app abierta, el push se muestra como banner.

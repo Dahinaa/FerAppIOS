@@ -50,6 +50,7 @@ struct Announcement: Identifiable, Hashable {
     var secondaryImageURLs: [String] = []
     var tags: [String] = []
     var audiences: [String] = []
+    var segmentos: [String] = []
     var isUrgent: Bool = false
     var timestampMillis: Int64 = 0
 
