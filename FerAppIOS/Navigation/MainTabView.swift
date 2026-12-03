@@ -26,6 +26,13 @@ struct MainTabView: View {
                 .tag(Pestana.ajustes)
         }
         .tint(.ferAzul)
+        .onChange(of: seleccion) {
+            anterior, nueva in
+            if nueva == .preferencias {
+                seleccion = anterior
+                mostrandoPreferencias = true
+            }
+        }
         .onChange(of: viewModel.anuncioPendiente) { _, nuevo in
             if nuevo != nil { seleccion = .inicio }
         }
