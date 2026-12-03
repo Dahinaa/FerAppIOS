@@ -25,7 +25,7 @@ extension Color {
     }
 
     static let ferAzul = Color(light: 0x17357F, dark: 0x8DAAF2)
-    static let ferAzulBarra = Color(hex: 0x17357F)
+    static let ferAzulBarra = Color(hex: 0x1A3989)
     static let ferGold = Color(hex: 0xF2B632)
     static let ferBackground = Color(light: 0xF4F2FA, dark: 0x0E1220)
     static let ferTarjeta = Color(light: 0xFFFFFF, dark: 0x1B2133)
