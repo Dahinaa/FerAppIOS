@@ -1,15 +1,17 @@
 {
   "images" : [
     {
-      "filename" : "FERLogo.png",
+      "filename" : "LogoInicio@1x.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
+      "filename" : "LogoInicio@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
+      "filename" : "LogoInicio@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }
